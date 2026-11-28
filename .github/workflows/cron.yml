@@ -1,0 +1,23 @@
+name: verlo-cron
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+concurrency:
+  group: verlo-cron
+  cancel-in-progress: false
+permissions: {}
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call Verlo cron endpoint
+        env:
+          CRON_KEY: ${{ secrets.CRON_KEY }}
+        run: |
+          code=$(curl -sS -m 240 --retry 2 --retry-delay 5 -X POST https://verlo.pro/api/cron \
+            -H "x-cron-key: ${CRON_KEY}" -o out.json -w '%{http_code}')
+          echo "HTTP $code"
+          head -c 300 out.json || true
+          [ "$code" = "200" ]
